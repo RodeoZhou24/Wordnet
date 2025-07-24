@@ -4,7 +4,7 @@ import browser.NgordnetQuery;
 import browser.NgordnetQueryHandler;
 import ngrams.NGramMap;
 import java.util.List;
-import java.util.ArrayList;
+
 
 public class HyponymsHandler extends NgordnetQueryHandler {
     private WordNet wordNet;

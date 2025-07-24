@@ -108,13 +108,10 @@ public class TimeSeries extends TreeMap<Integer, Double> {
         return result;
     }
 
-    /**
-     * Returns the sum of all values in this TimeSeries.
-     */
     public double sum() {
         double total = 0.0;
-        for (Double value : this.values()) {
-            total += value;
+        for (Double val : this.values()) {
+            total = total + val;
         }
         return total;
     }

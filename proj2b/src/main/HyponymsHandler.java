@@ -4,6 +4,7 @@ import browser.NgordnetQuery;
 import browser.NgordnetQueryHandler;
 import ngrams.NGramMap;
 import java.util.List;
+import java.util.ArrayList;
 
 public class HyponymsHandler extends NgordnetQueryHandler {
     private WordNet wordNet;
@@ -11,7 +12,7 @@ public class HyponymsHandler extends NgordnetQueryHandler {
 
     public HyponymsHandler(String synsetsFile, String hyponymsFile) {
         wordNet = new WordNet(synsetsFile, hyponymsFile);
-        ngramMap = null; // Will be null for k=0 cases
+        ngramMap = null;
     }
 
     public HyponymsHandler(String synsetsFile, String hyponymsFile, String wordsFile, String countsFile) {
@@ -30,24 +31,21 @@ public class HyponymsHandler extends NgordnetQueryHandler {
             return "[]";
         }
 
-        List<String> hyponyms;
+        List<String> result;
 
         if (k == 0) {
-            // Handle k=0 case (no frequency filtering)
             if (words.size() == 1) {
-                hyponyms = wordNet.hyponyms(words.get(0));
+                result = wordNet.hyponyms(words.get(0));
             } else {
-                hyponyms = wordNet.hyponyms(words);
+                result = wordNet.hyponyms(words);
             }
         } else {
-            // Handle k!=0 case (frequency filtering)
             if (ngramMap == null) {
-                // No NGramMap available, return empty list
                 return "[]";
             }
-            hyponyms = wordNet.hyponyms(words, startYear, endYear, k, ngramMap);
+            result = wordNet.hyponyms(words, startYear, endYear, k, ngramMap);
         }
 
-        return hyponyms.toString();
+        return result.toString();
     }
 }

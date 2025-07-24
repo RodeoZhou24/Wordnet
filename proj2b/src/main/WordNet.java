@@ -93,112 +93,117 @@ public class WordNet {
      * Result is sorted alphabetically with no duplicates.
      */
     public List<String> hyponyms(String word) {
+        return findHyponymsForSingleWord(word);
+    }
+
+    private List<String> findHyponymsForSingleWord(String word) {
         if (!wordToSynsets.containsKey(word)) {
             return new ArrayList<>();
         }
-        
-        Set<String> hyponymSet = new HashSet<>();
-        
-        // Get all synsets containing this word
+
+        HashSet<String> wdSet = new HashSet<>();
         List<Integer> synsets = wordToSynsets.get(word);
-        
-        // For each synset, find all reachable synsets
-        for (int synsetId : synsets) {
-            List<Integer> reachable = graph.getAllReachable(synsetId);
-            
-            // Convert synset IDs to words
-            for (int reachableId : reachable) {
-                if (synsetToWords.containsKey(reachableId)) {
-                    hyponymSet.addAll(synsetToWords.get(reachableId));
+
+        for (int id : synsets) {
+            List<Integer> reachable = graph.getAllReachable(id);
+
+            for (int nodeId : reachable) {
+                if (synsetToWords.containsKey(nodeId)) {
+                    List<String> wds = synsetToWords.get(nodeId);
+                    for (String w : wds) {
+                        wdSet.add(w);
+                    }
                 }
             }
         }
-        
-        // Convert to sorted list
-        List<String> result = new ArrayList<>(hyponymSet);
-        Collections.sort(result);
-        return result;
+
+        ArrayList<String> res = new ArrayList<>();
+        for (String w : wdSet) {
+            res.add(w);
+        }
+        Collections.sort(res);
+        return res;
     }
 
-    /**
-     * Returns hyponyms that are common to all words in the list.
-     */
     public List<String> hyponyms(List<String> words) {
         if (words.isEmpty()) {
             return new ArrayList<>();
         }
-        
-        // Start with hyponyms of first word
-        Set<String> result = new HashSet<>(hyponyms(words.get(0)));
-        
-        // Intersect with hyponyms of remaining words
+
+        HashSet<String> common = new HashSet<>(hyponyms(words.get(0)));
+
         for (int i = 1; i < words.size(); i++) {
-            Set<String> currentHyponyms = new HashSet<>(hyponyms(words.get(i)));
-            result.retainAll(currentHyponyms);
+            HashSet<String> curr = new HashSet<>(hyponyms(words.get(i)));
+            common.retainAll(curr);
         }
-        
-        // Convert to sorted list
-        List<String> sortedResult = new ArrayList<>(result);
-        Collections.sort(sortedResult);
-        return sortedResult;
+
+        ArrayList<String> res = new ArrayList<>(common);
+        Collections.sort(res);
+        return res;
     }
 
-    /**
-     * Returns the k most popular hyponyms of the given words in the specified time range.
-     * Popularity is defined as the total count of the word in the time range.
-     * Words with zero counts are excluded.
-     */
     public List<String> hyponyms(List<String> words, int startYear, int endYear, int k, NGramMap ngramMap) {
         if (k == 0) {
             return hyponyms(words);
         }
 
-        // Get all hyponyms first
-        List<String> allHyponyms = hyponyms(words);
+        List<String> allHyps = hyponyms(words);
 
-        // Create a list of (word, totalCount) pairs for words with non-zero counts
-        List<WordCount> wordCounts = new ArrayList<>();
+        ArrayList<String> validWds = new ArrayList<>();
+        ArrayList<Double> freqs = new ArrayList<>();
 
-        for (String word : allHyponyms) {
-            TimeSeries countHistory = ngramMap.countHistory(word, startYear, endYear);
-            double totalCount = countHistory.sum();
+        for (int i = 0; i < allHyps.size(); i++) {
+            String wd = allHyps.get(i);
+            TimeSeries ts = ngramMap.countHistory(wd, startYear, endYear);
+            double cnt = ts.sum();
 
-            // Only include words with non-zero counts
-            if (totalCount > 0) {
-                wordCounts.add(new WordCount(word, totalCount));
+            if (cnt > 0.0) {
+                validWds.add(wd);
+                freqs.add(cnt);
             }
         }
 
-        // Sort by count (descending), then by word (ascending) for ties
-        wordCounts.sort((a, b) -> {
-            int countComparison = Double.compare(b.count, a.count);
-            if (countComparison != 0) {
-                return countComparison;
+        for (int i = 0; i < validWds.size(); i++) {
+            for (int j = i + 1; j < validWds.size(); j++) {
+                double cnt1 = freqs.get(i);
+                double cnt2 = freqs.get(j);
+
+                boolean swap = false;
+                if (cnt1 < cnt2) {
+                    swap = true;
+                } else if (cnt1 == cnt2) {
+                    String w1 = validWds.get(i);
+                    String w2 = validWds.get(j);
+                    if (w1.compareTo(w2) > 0) {
+                        swap = true;
+                    }
+                }
+
+                if (swap) {
+                    String tmpW = validWds.get(i);
+                    validWds.set(i, validWds.get(j));
+                    validWds.set(j, tmpW);
+
+                    Double tmpC = freqs.get(i);
+                    freqs.set(i, freqs.get(j));
+                    freqs.set(j, tmpC);
+                }
             }
-            return a.word.compareTo(b.word);
-        });
-
-        // Take the top k words and sort them alphabetically
-        List<String> result = new ArrayList<>();
-        int limit = Math.min(k, wordCounts.size());
-        for (int i = 0; i < limit; i++) {
-            result.add(wordCounts.get(i).word);
         }
 
-        Collections.sort(result);
-        return result;
-    }
-
-    /**
-     * Helper class to store word and its count.
-     */
-    private static class WordCount {
-        String word;
-        double count;
-
-        WordCount(String word, double count) {
-            this.word = word;
-            this.count = count;
+        ArrayList<String> res = new ArrayList<>();
+        int lim = k;
+        if (validWds.size() < k) {
+            lim = validWds.size();
         }
+
+        for (int i = 0; i < lim; i++) {
+            res.add(validWds.get(i));
+        }
+
+        Collections.sort(res);
+        return res;
     }
+
+
 }

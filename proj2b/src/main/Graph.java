@@ -55,31 +55,28 @@ public class Graph {
         return new ArrayList<>(adjList.get(nodeId));
     }
 
-    /**
-     * Returns all nodes reachable from the start node using BFS traversal.
-     * Includes the start node itself.
-     */
     public List<Integer> getAllReachable(int start) {
-        List<Integer> reachable = new ArrayList<>();
+        ArrayList<Integer> res = new ArrayList<>();
         HashSet<Integer> visited = new HashSet<>();
-        Queue<Integer> queue = new LinkedList<>();
+        LinkedList<Integer> queue = new LinkedList<>();
 
         queue.add(start);
         visited.add(start);
 
         while (!queue.isEmpty()) {
-            int current = queue.poll();
-            reachable.add(current);
+            int curr = queue.poll();
+            res.add(curr);
 
-            for (int neighbor : neighbors(current)) {
-                if (!visited.contains(neighbor)) {
-                    visited.add(neighbor);
-                    queue.add(neighbor);
+            List<Integer> neighs = neighbors(curr);
+            for (int n : neighs) {
+                if (!visited.contains(n)) {
+                    visited.add(n);
+                    queue.add(n);
                 }
             }
         }
 
-        return reachable;
+        return res;
     }
 
     /**

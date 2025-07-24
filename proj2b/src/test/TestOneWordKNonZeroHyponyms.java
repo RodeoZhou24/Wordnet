@@ -33,28 +33,28 @@ public class TestOneWordKNonZeroHyponyms {
 
     @Test
     public void testCS61AK4() {
-        NgordnetQueryHandler studentHandler = AutograderBuddy.getHyponymsHandler(
+        NgordnetQueryHandler processor = AutograderBuddy.getHyponymsHandler(
                 FREQUENCY_EECS_FILE, TOTAL_COUNTS_FILE, SYNSETS_EECS_FILE, HYPONYMS_EECS_FILE);
-        List<String> words = new ArrayList<>();
-        words.add("CS61A");
+        List<String> wordList = new ArrayList<>();
+        wordList.add("CS61A");
 
-        NgordnetQuery nq = new NgordnetQuery(words, 2010, 2020, 4);
-        String actual = studentHandler.handle(nq);
-        String expected = "[CS170, CS61A, CS61B, CS61C]";
-        assertThat(actual).isEqualTo(expected);
+        NgordnetQuery q = new NgordnetQuery(wordList, 2010, 2020, 4);
+        String output = processor.handle(q);
+        String expectedOutput = "[CS170, CS61A, CS61B, CS61C]";
+        assertThat(output).isEqualTo(expectedOutput);
     }
 
     @Test
     public void testCS61AK2() {
-        NgordnetQueryHandler studentHandler = AutograderBuddy.getHyponymsHandler(
+        NgordnetQueryHandler queryProcessor = AutograderBuddy.getHyponymsHandler(
                 FREQUENCY_EECS_FILE, TOTAL_COUNTS_FILE, SYNSETS_EECS_FILE, HYPONYMS_EECS_FILE);
-        List<String> words = new ArrayList<>();
-        words.add("CS61A");
+        List<String> inputWords = new ArrayList<>();
+        inputWords.add("CS61A");
 
-        NgordnetQuery nq = new NgordnetQuery(words, 2010, 2020, 2);
-        String actual = studentHandler.handle(nq);
-        String expected = "[CS61A, CS61B]";
-        assertThat(actual).isEqualTo(expected);
+        NgordnetQuery queryObject = new NgordnetQuery(inputWords, 2010, 2020, 2);
+        String actualResult = queryProcessor.handle(queryObject);
+        String expectedOutput = "[CS61A, CS61B]";
+        assertThat(actualResult).isEqualTo(expectedOutput);
     }
 
     @Test

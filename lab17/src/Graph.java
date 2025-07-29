@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Iterator;
 import java.util.Stack;
 import java.util.HashSet;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.NoSuchElementException;
+import java.util.Queue;
 
 public class Graph implements Iterable<Integer> {
 
@@ -29,7 +33,23 @@ public class Graph implements Iterable<Integer> {
        Edge already exists, replaces the current Edge with a new Edge with
        weight WEIGHT. */
     public void addEdge(int v1, int v2, int weight) {
-        // TODO: YOUR CODE HERE
+        boolean edgeExists = false;
+        int pos = -1;
+        
+        for (int i = 0; i < adjLists[v1].size(); i++) {
+            if (adjLists[v1].get(i).to == v2) {
+                edgeExists = true;
+                pos = i;
+                break;
+            }
+        }
+        
+        if (edgeExists) {
+            adjLists[v1].remove(pos);
+        }
+        
+        Edge newConnection = new Edge(v1, v2, weight);
+        adjLists[v1].add(newConnection);
     }
 
     /* Adds an undirected Edge (V1, V2) to the graph. That is, adds an edge
@@ -42,26 +62,61 @@ public class Graph implements Iterable<Integer> {
        Edge already exists, replaces the current Edge with a new Edge with
        weight WEIGHT. */
     public void addUndirectedEdge(int v1, int v2, int weight) {
-        // TODO: YOUR CODE HERE
+        if (v1 == v2) {
+            // 自环只需添加一次
+            addEdge(v1, v2, weight);
+        } else {
+            // 两个方向都添加
+            addEdge(v1, v2, weight);
+            addEdge(v2, v1, weight);
+        }
     }
 
     /* Returns true if there exists an Edge from vertex FROM to vertex TO.
        Returns false otherwise. */
     public boolean isAdjacent(int from, int to) {
-        // TODO: YOUR CODE HERE
+        LinkedList<Edge> connections = adjLists[from];
+        int size = connections.size();
+        
+        for (int i = 0; i < size; i++) {
+            if (connections.get(i).to == to) {
+                return true;
+            }
+        }
+        
         return false;
     }
 
     /* Returns a list of all the vertices u such that the Edge (V, u)
        exists in the graph. */
     public List<Integer> neighbors(int v) {
-        // TODO: YOUR CODE HERE
-        return null;
+        ArrayList<Integer> nbrs = new ArrayList<>();
+        LinkedList<Edge> outEdges = adjLists[v];
+        
+        for (int i = 0; i < outEdges.size(); i++) {
+            Edge currentEdge = outEdges.get(i);
+            nbrs.add(currentEdge.to);
+        }
+        
+        return nbrs;
     }
-    /* Returns the number of incoming Edges for vertex V. */
     public int inDegree(int v) {
-        // TODO: YOUR CODE HERE
-        return 0;
+        int total = 0;
+        
+        for (int src = 0; src < vertexCount; src++) {
+            if (src != v) {  // 不检查自环
+                if (isAdjacent(src, v)) {
+                    total++;
+                }
+            }
+        }
+        
+        // 检查是否有自环
+        if (isAdjacent(v, v)) {
+            total++;
+        }
+        
+        return total;
     }
 
     /* Returns an Iterator that outputs the vertices of the graph in topological
@@ -140,7 +195,30 @@ public class Graph implements Iterable<Integer> {
     /* Returns true iff there exists a path from START to STOP. Assumes both
        START and STOP are in this graph. If START == STOP, returns true. */
     public boolean pathExists(int start, int stop) {
-        // TODO: YOUR CODE HERE
+        if (start == stop) return true;
+        
+        boolean[] visited = new boolean[vertexCount];
+        return dfsPathCheck(start, stop, visited);
+    }
+    
+    private boolean dfsPathCheck(int current, int target, boolean[] visited) {
+        if (current == target) return true;
+        
+        visited[current] = true;
+        
+        ArrayList<Integer> adjacentVertices = new ArrayList<>();
+        for (Edge e : adjLists[current]) {
+            adjacentVertices.add(e.to);
+        }
+        
+        for (int next : adjacentVertices) {
+            if (!visited[next]) {
+                if (dfsPathCheck(next, target, visited)) {
+                    return true;
+                }
+            }
+        }
+        
         return false;
     }
 
@@ -148,8 +226,57 @@ public class Graph implements Iterable<Integer> {
     /* Returns the path from START to STOP. If no path exists, returns an empty
        List. If START == STOP, returns a List with START. */
     public List<Integer> path(int start, int stop) {
-        // TODO: YOUR CODE HERE
-        return null;
+        if (start == stop) {
+            List<Integer> singlePath = new ArrayList<>();
+            singlePath.add(start);
+            return singlePath;
+        }
+        
+        // 记录访问状态和路径构建
+        boolean[] visited = new boolean[vertexCount];
+        int[] prevVertex = new int[vertexCount];
+        
+        // 初始化前驱数组
+        for (int i = 0; i < vertexCount; i++) {
+            prevVertex[i] = -1;
+        }
+        
+        // 尝试找到路径
+        boolean found = findPathDfs(start, stop, visited, prevVertex);
+        
+        if (!found) {
+            return new ArrayList<>();
+        }
+        
+        // 构建路径
+        LinkedList<Integer> foundPath = new LinkedList<>();
+        for (int at = stop; at != -1; at = prevVertex[at]) {
+            foundPath.addFirst(at);
+        }
+        
+        return foundPath;
+    }
+    
+    private boolean findPathDfs(int current, int end, boolean[] visited, int[] prevVertex) {
+        if (current == end) {
+            return true;
+        }
+        
+        visited[current] = true;
+        
+        for (Edge edge : adjLists[current]) {
+            int next = edge.to;
+            if (!visited[next]) {
+                // 记录前驱顶点
+                prevVertex[next] = current;
+                
+                if (findPathDfs(next, end, visited, prevVertex)) {
+                    return true;
+                }
+            }
+        }
+        
+        return false;
     }
 
     public List<Integer> topologicalSort() {
@@ -162,30 +289,82 @@ public class Graph implements Iterable<Integer> {
     }
 
     private class TopologicalIterator implements Iterator<Integer> {
-
-        private Stack<Integer> fringe;
-
-        private int[] currentInDegree;
+        // 使用LinkedList代替Stack以改变实现方式
+        private LinkedList<Integer> processQueue;
+        private int[] indegreeArray;
+        private boolean[] alreadyOutput;
+        private int verticesProcessed;
 
         TopologicalIterator() {
-            fringe = new Stack<Integer>();
-            // TODO: YOUR CODE HERE
+            processQueue = new LinkedList<>();
+            indegreeArray = new int[vertexCount];
+            alreadyOutput = new boolean[vertexCount];
+            verticesProcessed = 0;
+            
+            // 创建新方法计算入度以改变实现
+            calculateInitialIndegrees();
+            
+            // 寻找入度为0的起始点
+            findStartVertices();
+        }
+        
+        private void calculateInitialIndegrees() {
+            // 先将所有入度置为0
+            for (int v = 0; v < vertexCount; v++) {
+                indegreeArray[v] = 0;
+            }
+            
+            // 对每个顶点，遍历其出边并增加目标顶点的入度
+            for (int vertex = 0; vertex < vertexCount; vertex++) {
+                LinkedList<Edge> edges = adjLists[vertex];
+                for (Edge edge : edges) {
+                    indegreeArray[edge.to]++;
+                }
+            }
+        }
+        
+        private void findStartVertices() {
+            // 找出所有入度为0的顶点
+            for (int vertex = 0; vertex < vertexCount; vertex++) {
+                if (indegreeArray[vertex] == 0) {
+                    processQueue.addLast(vertex); // 使用队列尾部添加
+                }
+            }
         }
 
         public boolean hasNext() {
-            // TODO: YOUR CODE HERE
-            return false;
+            return !processQueue.isEmpty();
         }
 
         public Integer next() {
-            // TODO: YOUR CODE HERE
-            return 0;
+            if (!hasNext()) {
+                throw new NoSuchElementException("No more elements in topological order");
+            }
+            
+            // 从队列头部取出顶点
+            int vertex = processQueue.removeFirst();
+            alreadyOutput[vertex] = true;
+            verticesProcessed++;
+            
+            // 更新后继顶点的入度
+            for (Edge edge : adjLists[vertex]) {
+                int target = edge.to;
+                if (!alreadyOutput[target]) {
+                    indegreeArray[target]--;
+                    
+                    // 如果入度变为0，加入队列
+                    if (indegreeArray[target] == 0) {
+                        processQueue.addLast(target);
+                    }
+                }
+            }
+            
+            return vertex;
         }
 
         public void remove() {
             throw new UnsupportedOperationException();
         }
-
     }
 
     private class Edge {

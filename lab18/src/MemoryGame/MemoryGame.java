@@ -56,8 +56,13 @@ public class MemoryGame {
     }
 
     public String generateRandomString(int n) {
-        //TODO: Generate random string of letters of length n
-        return null;
+        String randomStr = "";
+        for (int i = 0; i < n; i++) {
+            int randomIdx = RandomUtils.uniform(rand, CHARACTERS.length);
+            char randomChar = CHARACTERS[randomIdx];
+            randomStr = randomStr + randomChar;
+        }
+        return randomStr;
     }
 
     public void drawFrame(String s) {
@@ -88,22 +93,42 @@ public class MemoryGame {
     }
 
     public void flashSequence(String letters) {
-        //TODO: Display each character in letters, making sure to blank the screen between letters
+        for (int i = 0; i < letters.length(); i++) {
+            drawFrame(Character.toString(letters.charAt(i)));
+            StdDraw.pause(1000);
+            drawFrame(" ");
+            StdDraw.pause(500);
+        }
     }
 
     public String solicitNCharsInput(int n) {
-        //TODO: Read n letters of player input
-        return null;
+        this.playerTurn = true;
+        String input = "";
+        while (input.length() < n) {
+            if (StdDraw.hasNextKeyTyped()) {
+                char c = StdDraw.nextKeyTyped();
+                input = input + c;
+                drawFrame(input);
+            }
+        }
+        return input;
     }
 
     public void startGame() {
-        //TODO: Set any relevant variables before the game starts
+        this.round = 1;
         this.gameOver = false;
-
-        //TODO: Establish Engine loop
         while (!gameOver) {
-            drawFrame("You should implement this game!");
+            this.playerTurn = false;
+            drawFrame("Round: " + this.round);
             StdDraw.pause(1000);
+            String target = generateRandomString(this.round);
+            flashSequence(target);
+            String input = solicitNCharsInput(this.round);
+            if (input.equals(target)) {
+                round++;
+            } else {
+                gameOver = true;
+            }
         }
 
         this.drawFrame("Game Over! You made it to round: " + this.round);

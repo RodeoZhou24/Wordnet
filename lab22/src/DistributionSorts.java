@@ -5,7 +5,25 @@ public class DistributionSorts {
     /* Destructively sorts ARR using counting sort. Assumes that ARR contains
        only 0, 1, ..., 9. */
     public static void countingSort(int[] arr) {
-        // TODO: YOUR CODE HERE
+        int[] count = new int[10];
+        int[] output = new int[arr.length];
+        
+        for (int num : arr) {
+            count[num]++;
+        }
+        
+        for (int i = 1; i < 10; i++) {
+            count[i] += count[i - 1];
+        }
+        
+        for (int i = arr.length - 1; i >= 0; i--) {
+            output[count[arr[i]] - 1] = arr[i];
+            count[arr[i]]--;
+        }
+        
+        for (int i = 0; i < arr.length; i++) {
+            arr[i] = output[i];
+        }
     }
 
     /* Destructively sorts ARR using LSD radix sort. */
@@ -20,7 +38,27 @@ public class DistributionSorts {
        DIGIT-th digit. When DIGIT is equal to 0, sort the numbers by the
        rightmost digit of each number. */
     private static void countingSortOnDigit(int[] arr, int digit) {
-        // TODO: YOUR CODE HERE
+        int[] count = new int[10];
+        int[] output = new int[arr.length];
+        
+        for (int num : arr) {
+            int digitValue = getDigit(num, digit);
+            count[digitValue]++;
+        }
+        
+        for (int i = 1; i < 10; i++) {
+            count[i] += count[i - 1];
+        }
+        
+        for (int i = arr.length - 1; i >= 0; i--) {
+            int digitValue = getDigit(arr[i], digit);
+            output[count[digitValue] - 1] = arr[i];
+            count[digitValue]--;
+        }
+        
+        for (int i = 0; i < arr.length; i++) {
+            arr[i] = output[i];
+        }
     }
 
     /* Returns the largest number of digits that any integer in ARR has. */
